@@ -78,7 +78,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.masum.lantern.core.ui.components.EmptyState
 import com.masum.lantern.core.ui.haptics.rememberLanternHaptics
-import com.masum.lantern.core.ui.navigation.PredictiveBackContainer
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -100,7 +99,6 @@ fun DomainRulesScreen(
         DomainRuleTab.BLOCKED -> uiState.blockedDomains
     }
 
-    PredictiveBackContainer(onBack = onBackClick) {
         Scaffold(
             modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -356,7 +354,6 @@ fun DomainRulesScreen(
             },
             onDismiss = { showAddDialog = false }
         )
-    }
     }
 }
 

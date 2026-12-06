@@ -9,6 +9,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -19,7 +20,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -72,6 +75,7 @@ import com.masum.lantern.feature.settings.SettingsScreen
 import com.masum.lantern.feature.settings.about.AboutScreen
 import com.masum.lantern.feature.stats.StatsScreen
 import com.masum.lantern.feature.stats.detail.SessionDetailScreen
+import com.masum.lantern.feature.firewall.AppFirewallScreen
 import com.masum.lantern.feature.whitelist.AppWhitelistScreen
 import com.masum.lantern.feature.whatsnew.WhatsNewBottomSheet
 
@@ -83,7 +87,7 @@ private const val TAB_TRANSITION_DURATION = 320
 private const val TAB_SLIDE_FRACTION = 0.15f
 
 private fun isSubScreenRoute(route: String?): Boolean =
-    route in listOf("settings", "about", "app_whitelist", "domain_rules", "blocklists", "onboarding", "whats_new") || route?.startsWith("session_detail/") == true
+    route in listOf("settings", "about", "app_whitelist", "app_firewall", "domain_rules", "blocklists", "onboarding", "whats_new") || route?.startsWith("session_detail/") == true
 
 private fun destinationOrder(route: String?): Int = when (route) {
     LanternDestination.Home.route -> 0
@@ -110,6 +114,26 @@ fun LanternNavHost(
     ) {
         var trafficInitialFilter by remember { mutableStateOf(FeedFilter.All) }
 
+        val resolvePopEnter: AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
+            val targetOrder = destinationOrder(targetState.destination.route)
+            val initialOrder = destinationOrder(initialState.destination.route)
+            if (targetOrder != -1 && initialOrder != -1 && targetOrder != initialOrder) {
+                fadeIn(tween(300)) + scaleIn(initialScale = 0.95f, animationSpec = tween(300, easing = FastOutSlowInEasing))
+            } else {
+                slideInHorizontally(initialOffsetX = { -(it * 0.25f).toInt() }, animationSpec = tween(300, easing = FastOutSlowInEasing)) + fadeIn(tween(300))
+            }
+        }
+
+        val resolvePopExit: AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> ExitTransition = {
+            val targetOrder = destinationOrder(targetState.destination.route)
+            val initialOrder = destinationOrder(initialState.destination.route)
+            if (targetOrder != -1 && initialOrder != -1 && targetOrder != initialOrder) {
+                fadeOut(tween(300)) + scaleOut(targetScale = 1.05f, animationSpec = tween(300, easing = FastOutSlowInEasing))
+            } else {
+                slideOutHorizontally(targetOffsetX = { (it * 0.25f).toInt() }, animationSpec = tween(300, easing = FastOutSlowInEasing)) + fadeOut(tween(300))
+            }
+        }
+
         NavHost(
             navController = navController,
             startDestination = startDestination,
@@ -119,128 +143,25 @@ fun LanternNavHost(
             enterTransition = {
                 val targetOrder = destinationOrder(targetState.destination.route)
                 val initialOrder = destinationOrder(initialState.destination.route)
-                when {
-                    initialState.destination.route == "onboarding" -> {
-                        fadeIn(
-                            animationSpec = tween(520, easing = EmphasizedDecelerateEasing)
-                        ) + scaleIn(
-                            initialScale = 0.92f,
-                            animationSpec = tween(520, easing = EmphasizedDecelerateEasing)
-                        )
-                    }
-                    isSubScreenRoute(targetState.destination.route) -> {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(NAV_ENTER_DURATION, easing = EmphasizedDecelerateEasing),
-                            initialOffset = { (it * 0.45f).toInt() }
-                        ) + scaleIn(
-                            initialScale = 0.90f,
-                            animationSpec = tween(NAV_ENTER_DURATION, easing = EmphasizedDecelerateEasing)
-                        ) + fadeIn(animationSpec = tween(NAV_ENTER_DURATION / 2, easing = EmphasizedDecelerateEasing))
-                    }
-                    targetOrder != -1 && initialOrder != -1 && targetOrder != initialOrder -> {
-                        val slideDirection = if (targetOrder > initialOrder) {
-                            AnimatedContentTransitionScope.SlideDirection.Start
-                        } else {
-                            AnimatedContentTransitionScope.SlideDirection.End
-                        }
-                        slideIntoContainer(
-                            towards = slideDirection,
-                            animationSpec = tween(TAB_TRANSITION_DURATION, easing = EmphasizedEasing),
-                            initialOffset = { (it * TAB_SLIDE_FRACTION).toInt() }
-                        ) + fadeIn(animationSpec = tween(TAB_TRANSITION_DURATION, easing = EmphasizedEasing))
-                    }
-                    else -> EnterTransition.None
+                if (targetOrder != -1 && initialOrder != -1 && targetOrder != initialOrder) {
+                    fadeIn(tween(300)) + scaleIn(initialScale = 0.95f, animationSpec = tween(300, easing = FastOutSlowInEasing))
+                } else {
+                    slideInHorizontally(initialOffsetX = { (it * 0.25f).toInt() }, animationSpec = tween(300, easing = FastOutSlowInEasing)) + fadeIn(tween(300))
                 }
             },
             exitTransition = {
                 val targetOrder = destinationOrder(targetState.destination.route)
                 val initialOrder = destinationOrder(initialState.destination.route)
-                when {
-                    initialState.destination.route == "onboarding" -> {
-                        fadeOut(
-                            animationSpec = tween(380, easing = EmphasizedEasing)
-                        ) + scaleOut(
-                            targetScale = 1.05f,
-                            animationSpec = tween(380, easing = EmphasizedEasing)
-                        )
-                    }
-                    isSubScreenRoute(targetState.destination.route) -> {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = tween(NAV_EXIT_DURATION, easing = EmphasizedEasing),
-                            targetOffset = { (it * 0.18f).toInt() }
-                        ) + scaleOut(
-                            targetScale = 0.94f,
-                            animationSpec = tween(NAV_EXIT_DURATION, easing = EmphasizedEasing)
-                        ) + fadeOut(animationSpec = tween(NAV_EXIT_DURATION, easing = EmphasizedEasing))
-                    }
-                    targetOrder != -1 && initialOrder != -1 && targetOrder != initialOrder -> {
-                        val slideDirection = if (targetOrder > initialOrder) {
-                            AnimatedContentTransitionScope.SlideDirection.Start
-                        } else {
-                            AnimatedContentTransitionScope.SlideDirection.End
-                        }
-                        slideOutOfContainer(
-                            towards = slideDirection,
-                            animationSpec = tween(TAB_TRANSITION_DURATION, easing = EmphasizedEasing),
-                            targetOffset = { (it * TAB_SLIDE_FRACTION).toInt() }
-                        ) + fadeOut(animationSpec = tween(TAB_TRANSITION_DURATION, easing = EmphasizedEasing))
-                    }
-                    else -> ExitTransition.None
+                if (targetOrder != -1 && initialOrder != -1 && targetOrder != initialOrder) {
+                    fadeOut(tween(300)) + scaleOut(targetScale = 1.05f, animationSpec = tween(300, easing = FastOutSlowInEasing))
+                } else {
+                    slideOutHorizontally(targetOffsetX = { -(it * 0.25f).toInt() }, animationSpec = tween(300, easing = FastOutSlowInEasing)) + fadeOut(tween(300))
                 }
             },
-            popEnterTransition = {
-                val targetOrder = destinationOrder(targetState.destination.route)
-                val initialOrder = destinationOrder(initialState.destination.route)
-                when {
-                    isSubScreenRoute(initialState.destination.route) -> {
-                        scaleIn(
-                            initialScale = 0.95f,
-                            animationSpec = tween(NAV_ENTER_DURATION, easing = EmphasizedDecelerateEasing)
-                        ) + fadeIn(animationSpec = tween(NAV_ENTER_DURATION / 2, easing = EmphasizedDecelerateEasing))
-                    }
-                    targetOrder != -1 && initialOrder != -1 && targetOrder != initialOrder -> {
-                        val slideDirection = if (targetOrder > initialOrder) {
-                            AnimatedContentTransitionScope.SlideDirection.Start
-                        } else {
-                            AnimatedContentTransitionScope.SlideDirection.End
-                        }
-                        slideIntoContainer(
-                            towards = slideDirection,
-                            animationSpec = tween(TAB_TRANSITION_DURATION, easing = EmphasizedEasing),
-                            initialOffset = { (it * TAB_SLIDE_FRACTION).toInt() }
-                        ) + fadeIn(animationSpec = tween(TAB_TRANSITION_DURATION, easing = EmphasizedEasing))
-                    }
-                    else -> EnterTransition.None
-                }
-            },
-            popExitTransition = {
-                val targetOrder = destinationOrder(targetState.destination.route)
-                val initialOrder = destinationOrder(initialState.destination.route)
-                when {
-                    isSubScreenRoute(initialState.destination.route) -> {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = tween(NAV_EXIT_DURATION, easing = EmphasizedEasing),
-                            targetOffset = { it }
-                        ) + fadeOut(animationSpec = tween(NAV_EXIT_DURATION / 2, easing = EmphasizedEasing))
-                    }
-                    targetOrder != -1 && initialOrder != -1 && targetOrder != initialOrder -> {
-                        val slideDirection = if (targetOrder > initialOrder) {
-                            AnimatedContentTransitionScope.SlideDirection.Start
-                        } else {
-                            AnimatedContentTransitionScope.SlideDirection.End
-                        }
-                        slideOutOfContainer(
-                            towards = slideDirection,
-                            animationSpec = tween(TAB_TRANSITION_DURATION, easing = EmphasizedEasing),
-                            targetOffset = { (it * TAB_SLIDE_FRACTION).toInt() }
-                        ) + fadeOut(animationSpec = tween(TAB_TRANSITION_DURATION, easing = EmphasizedEasing))
-                    }
-                    else -> ExitTransition.None
-                }
-            },
+            popEnterTransition = resolvePopEnter,
+            popExitTransition = resolvePopExit,
+            predictivePopEnterTransition = { _ -> resolvePopEnter() },
+            predictivePopExitTransition = { _ -> resolvePopExit() }
         ) {
             composable(LanternDestination.Home.route) {
                 ControlScreen(
@@ -317,6 +238,7 @@ fun LanternNavHost(
                 val context = androidx.compose.ui.platform.LocalContext.current
                 SettingsScreen(
                     onBackClick = { navController.popBackStack() },
+                    onNavigateToFirewall = { navController.navigate("app_firewall") },
                     onNavigateToWhitelist = { navController.navigate("app_whitelist") },
                     onNavigateToDomainRules = { navController.navigate("domain_rules") },
                     onNavigateToBlocklists = { navController.navigate("blocklists") },
@@ -335,6 +257,11 @@ fun LanternNavHost(
             composable("blocklists") {
                 BlocklistScreen(
                     onBackClick = { navController.popBackStack() }
+                )
+            }
+            composable("app_firewall") {
+                AppFirewallScreen(
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable("app_whitelist") {

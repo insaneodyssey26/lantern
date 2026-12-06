@@ -74,7 +74,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.masum.lantern.core.ui.components.AppIconImage
 import com.masum.lantern.core.ui.components.DrawablePainter
-import com.masum.lantern.core.ui.navigation.PredictiveBackContainer
 import com.masum.lantern.core.ui.components.EmptyState
 import com.masum.lantern.core.ui.haptics.rememberLanternHaptics
 
@@ -104,7 +103,6 @@ fun AppWhitelistScreen(
         }
     }
 
-    PredictiveBackContainer(onBack = onBackClick) {
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -357,6 +355,5 @@ fun AppWhitelistScreen(
                 }
             }
         }
-    }
     }
 }

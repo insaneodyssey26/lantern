@@ -80,7 +80,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.masum.lantern.core.ui.haptics.rememberLanternHaptics
-import com.masum.lantern.core.ui.navigation.PredictiveBackContainer
 import com.masum.lantern.domain.model.Blocklist
 import com.masum.lantern.domain.model.BlocklistCategory
 import java.text.NumberFormat
@@ -106,7 +105,6 @@ fun BlocklistScreen(
         }
     }
 
-    PredictiveBackContainer(onBack = onBackClick) {
         Scaffold(
             modifier = modifier
                 .fillMaxSize()
@@ -291,7 +289,6 @@ fun BlocklistScreen(
                 }
             }
         }
-    }
 
     if (uiState.showAddDialog) {
         AddBlocklistDialog(
