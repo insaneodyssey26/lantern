@@ -10,20 +10,22 @@ object ResolverConfig {
     const val DOT_PORT: Int = 853
     const val QUERY_TIMEOUT_MS: Long = 5_000L
 
-    fun getSniHostname(upstreamIp: String): String = when (upstreamIp) {
-        PRIMARY_DNS -> "cloudflare-dns.com"
-        FALLBACK_DNS -> "dns.quad9.net"
-        GOOGLE_DNS -> "dns.google"
-        ADGUARD_DNS -> "dns.adguard-dns.com"
-        else -> "cloudflare-dns.com"
+    fun getSniHostname(upstreamIp: String): String = when {
+        upstreamIp == PRIMARY_DNS -> "cloudflare-dns.com"
+        upstreamIp == FALLBACK_DNS -> "dns.quad9.net"
+        upstreamIp == GOOGLE_DNS -> "dns.google"
+        upstreamIp == ADGUARD_DNS -> "dns.adguard-dns.com"
+        upstreamIp.startsWith("https://") -> upstreamIp.removePrefix("https://").substringBefore("/").substringBefore(":")
+        else -> upstreamIp
     }
 
-    fun getDohUrl(upstreamIp: String): String = when (upstreamIp) {
-        PRIMARY_DNS -> "https://cloudflare-dns.com/dns-query"
-        FALLBACK_DNS -> "https://dns.quad9.net/dns-query"
-        GOOGLE_DNS -> "https://dns.google/dns-query"
-        ADGUARD_DNS -> "https://dns.adguard-dns.com/dns-query"
-        else -> "https://cloudflare-dns.com/dns-query"
+    fun getDohUrl(upstreamIp: String): String = when {
+        upstreamIp == PRIMARY_DNS -> "https://cloudflare-dns.com/dns-query"
+        upstreamIp == FALLBACK_DNS -> "https://dns.quad9.net/dns-query"
+        upstreamIp == GOOGLE_DNS -> "https://dns.google/dns-query"
+        upstreamIp == ADGUARD_DNS -> "https://dns.adguard-dns.com/dns-query"
+        upstreamIp.startsWith("https://") -> upstreamIp
+        else -> "https://$upstreamIp/dns-query"
     }
 
     fun getDohBootstrapIps(upstreamIp: String): List<String> = when (upstreamIp) {

@@ -5,6 +5,7 @@ import com.masum.lantern.data.benchmark.DnsBenchmarkEngine
 import com.masum.lantern.domain.model.BenchmarkStatus
 import com.masum.lantern.domain.model.DnsBenchmarkItem
 import com.masum.lantern.domain.repository.DnsBenchmarkRepository
+import com.masum.lantern.domain.repository.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,7 +19,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class DnsBenchmarkRepositoryImpl @Inject constructor() : DnsBenchmarkRepository {
+class DnsBenchmarkRepositoryImpl @Inject constructor(
+    private val settingsRepository: SettingsRepository
+) : DnsBenchmarkRepository {
 
     private val engine = DnsBenchmarkEngine()
     private val scope = CoroutineScope(Dispatchers.IO + Job())
@@ -41,7 +44,19 @@ class DnsBenchmarkRepositoryImpl @Inject constructor() : DnsBenchmarkRepository 
         benchmarkJob?.cancel()
         benchmarkJob = scope.launch {
             _isBenchmarking.value = true
-            _benchmarkResults.value = _benchmarkResults.value.map {
+            val activeDns = settingsRepository.getUpstreamDnsSync()
+            val isCustom = activeDns !in setOf(
+                ResolverConfig.PRIMARY_DNS,
+                ResolverConfig.FALLBACK_DNS,
+                ResolverConfig.GOOGLE_DNS,
+                ResolverConfig.ADGUARD_DNS
+            )
+            val baseList = if (isCustom) {
+                initialProviders + DnsBenchmarkItem("custom", "Custom DNS", activeDns)
+            } else {
+                initialProviders
+            }
+            _benchmarkResults.value = baseList.map {
                 it.copy(
                     status = BenchmarkStatus.RUNNING,
                     latencyMs = null,

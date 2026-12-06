@@ -73,6 +73,9 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -129,7 +132,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.masum.lantern.core.ui.haptics.rememberLanternHaptics
-import com.masum.lantern.core.ui.navigation.PredictiveBackContainer
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.masum.lantern.feature.settings.updater.UpdateBottomSheet
@@ -144,6 +146,7 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
+    onNavigateToFirewall: () -> Unit = {},
     onNavigateToWhitelist: () -> Unit = {},
     onNavigateToDomainRules: () -> Unit = {},
     onNavigateToBlocklists: () -> Unit = {},
@@ -172,7 +175,6 @@ fun SettingsScreen(
         }
     }
 
-    PredictiveBackContainer(onBack = onBackClick) {
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             snackbarHost = {
@@ -413,49 +415,218 @@ fun SettingsScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DnsProviderTile(
-                        title = "Cloudflare",
-                        ip = "1.1.1.1",
-                        description = "Fast, privacy-first Anycast DNS resolver",
-                        icon = Icons.Rounded.CloudQueue,
-                        isSelected = uiState.upstreamDns == "1.1.1.1",
-                        onClick = {
-                            if (uiState.upstreamDns != "1.1.1.1") haptics.tap()
-                            viewModel.setUpstreamDns("1.1.1.1")
-                        }
+                val dnsOptions = remember {
+                    listOf(
+                        "Cloudflare" to "1.1.1.1",
+                        "Quad9" to "9.9.9.9",
+                        "Google Public DNS" to "8.8.8.8",
+                        "AdGuard DNS" to "94.140.14.14"
                     )
-                    DnsProviderTile(
-                        title = "Quad9",
-                        ip = "9.9.9.9",
-                        description = "Swiss non-profit with upstream malware threat blocking",
-                        icon = Icons.Rounded.Shield,
-                        isSelected = uiState.upstreamDns == "9.9.9.9",
-                        onClick = {
-                            if (uiState.upstreamDns != "9.9.9.9") haptics.tap()
-                            viewModel.setUpstreamDns("9.9.9.9")
+                }
+                val matchedPreset = dnsOptions.find { it.second == uiState.upstreamDns }
+                val selectedName = matchedPreset?.first ?: "Custom DNS"
+                val selectedValue = matchedPreset?.second ?: uiState.upstreamDns
+                var dnsDropdownExpanded by remember { mutableStateOf(false) }
+                var showCustomDnsDialog by remember { mutableStateOf(false) }
+                val lastDnsDismissTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                val dnsArrowRotation by animateFloatAsState(
+                    targetValue = if (dnsDropdownExpanded) 180f else 0f,
+                    label = "dnsArrowRotation"
+                )
+
+                androidx.compose.material3.ExposedDropdownMenuBox(
+                    expanded = dnsDropdownExpanded,
+                    onExpandedChange = {
+                        haptics.tap()
+                        if (System.currentTimeMillis() - lastDnsDismissTime.longValue > 200L) {
+                            dnsDropdownExpanded = !dnsDropdownExpanded
                         }
-                    )
-                    DnsProviderTile(
-                        title = "Google Public DNS",
-                        ip = "8.8.8.8",
-                        description = "High-availability global anycast resolution",
-                        icon = Icons.Rounded.Public,
-                        isSelected = uiState.upstreamDns == "8.8.8.8",
-                        onClick = {
-                            if (uiState.upstreamDns != "8.8.8.8") haptics.tap()
-                            viewModel.setUpstreamDns("8.8.8.8")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(androidx.compose.material3.ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .clip(MaterialTheme.shapes.large),
+                        shape = MaterialTheme.shapes.large,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Selected Resolver",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = selectedName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(MaterialTheme.shapes.small)
+                                            .background(MaterialTheme.colorScheme.primaryContainer)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = selectedValue,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = "Select DNS Resolver",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .graphicsLayer { rotationZ = dnsArrowRotation }
+                            )
                         }
-                    )
-                    DnsProviderTile(
-                        title = "AdGuard DNS",
-                        ip = "94.140.14.14",
-                        description = "Ad and tracking interception at resolver level",
-                        icon = Icons.Rounded.Security,
-                        isSelected = uiState.upstreamDns == "94.140.14.14",
-                        onClick = {
-                            if (uiState.upstreamDns != "94.140.14.14") haptics.tap()
-                            viewModel.setUpstreamDns("94.140.14.14")
+                    }
+
+                    DropdownMenu(
+                        expanded = dnsDropdownExpanded,
+                        onDismissRequest = {
+                            lastDnsDismissTime.longValue = System.currentTimeMillis()
+                            dnsDropdownExpanded = false
+                        },
+                        modifier = Modifier.exposedDropdownSize(),
+                        properties = androidx.compose.ui.window.PopupProperties(focusable = false),
+                        shape = MaterialTheme.shapes.large,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        dnsOptions.forEach { (name, ip) ->
+                            val isSelected = uiState.upstreamDns == ip
+                            DropdownMenuItem(
+                                text = {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = name,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = ip,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    haptics.tap()
+                                    viewModel.setUpstreamDns(ip)
+                                    dnsDropdownExpanded = false
+                                }
+                            )
+                        }
+                        val isCustomSelected = matchedPreset == null
+                        DropdownMenuItem(
+                            text = {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "Custom DNS",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (isCustomSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isCustomSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = if (isCustomSelected) uiState.upstreamDns else "IP / DoH / DoT",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isCustomSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            },
+                            onClick = {
+                                haptics.tap()
+                                dnsDropdownExpanded = false
+                                showCustomDnsDialog = true
+                            }
+                        )
+                    }
+                }
+
+                if (showCustomDnsDialog) {
+                    var customDnsInput by remember(uiState.upstreamDns) {
+                        mutableStateOf(if (matchedPreset == null) uiState.upstreamDns else "")
+                    }
+                    AlertDialog(
+                        onDismissRequest = { showCustomDnsDialog = false },
+                        title = { Text("Custom Private DNS") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "Enter a DNS IP (e.g. 1.0.0.1), DoT hostname (e.g. dns.nextdns.io), or DoH URL (e.g. https://dns.nextdns.io/id).",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedTextField(
+                                    value = customDnsInput,
+                                    onValueChange = { customDnsInput = it },
+                                    singleLine = true,
+                                    placeholder = { Text("https://dns.nextdns.io/...") },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    val trimmed = customDnsInput.trim()
+                                    if (trimmed.isNotEmpty()) {
+                                        haptics.tap()
+                                        viewModel.setUpstreamDns(trimmed)
+                                    }
+                                    showCustomDnsDialog = false
+                                },
+                                enabled = customDnsInput.isNotBlank()
+                            ) {
+                                Text("Save")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showCustomDnsDialog = false }) {
+                                Text("Cancel")
+                            }
                         }
                     )
                 }
@@ -742,6 +913,61 @@ fun SettingsScreen(
 
             item {
                 SectionHeader(title = "Firewall & App Control")
+                Spacer(modifier = Modifier.height(10.dp))
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.large)
+                        .clickable {
+                            haptics.tap()
+                            onNavigateToFirewall()
+                        },
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.errorContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Security,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "App Firewall",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Block Wi-Fi or mobile data per app",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(10.dp))
                 Card(
                     modifier = Modifier
@@ -1155,7 +1381,6 @@ fun SettingsScreen(
                 updaterViewModel.checkForUpdates(showSheetOnResult = true)
             }
         )
-    }
     }
 }
 
