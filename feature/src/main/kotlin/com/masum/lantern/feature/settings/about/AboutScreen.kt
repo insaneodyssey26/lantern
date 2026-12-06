@@ -500,6 +500,26 @@ fun AboutScreen(
                                     runCatching { context.startActivity(kofiIntent) }
                                 }
                             )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
+                            AboutRowItem(
+                                icon = Icons.Rounded.BugReport,
+                                title = "Report a Bug or Request Feature",
+                                subtitle = "github.com/insaneodyssey26/lantern/issues",
+                                trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                onClick = {
+                                    haptics.tap()
+                                    val issuesIntent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://github.com/insaneodyssey26/lantern/issues")
+                                    ).apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    runCatching { context.startActivity(issuesIntent) }
+                                }
+                            )
                         }
                     }
                 }
