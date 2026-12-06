@@ -8,31 +8,52 @@ internal class BlocklistTrie {
     val size: Int get() = _size
 
     fun insert(domain: String) {
-        val labels = domain.split('.').filter { it.isNotEmpty() }
-        if (labels.isEmpty()) return
+        var end = domain.length
+        while (end > 0 && domain[end - 1] == '.') end--
+        if (end == 0) return
+
         var node = root
-        for (label in labels.reversed()) {
-            node = node.children.getOrPut(label) { TrieNode() }
+        var i = end - 1
+        while (i >= 0) {
+            val dot = domain.lastIndexOf('.', i)
+            val start = dot + 1
+            if (start < end) {
+                val label = domain.substring(start, end)
+                val map = node.children ?: HashMap<String, TrieNode>(2).also { node.children = it }
+                node = map.getOrPut(label) { TrieNode() }
+            }
+            end = dot
+            i = dot - 1
         }
-        if (!node.isEnd) {
+        if (node !== root && !node.isEnd) {
             node.isEnd = true
             _size++
         }
     }
 
     fun matches(domain: String): Boolean {
-        val labels = domain.split('.').filter { it.isNotEmpty() }
-        if (labels.isEmpty()) return false
+        var end = domain.length
+        while (end > 0 && domain[end - 1] == '.') end--
+        if (end == 0) return false
+
         var node = root
-        for (label in labels.reversed()) {
+        var i = end - 1
+        while (i >= 0) {
             if (node.isEnd) return true
-            node = node.children[label] ?: return false
+            val dot = domain.lastIndexOf('.', i)
+            val start = dot + 1
+            if (start < end) {
+                val label = domain.substring(start, end)
+                node = node.children?.get(label) ?: return false
+            }
+            end = dot
+            i = dot - 1
         }
         return node.isEnd
     }
 
     private class TrieNode {
-        val children = HashMap<String, TrieNode>()
+        var children: HashMap<String, TrieNode>? = null
         var isEnd = false
     }
 }
