@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.ElectricBolt
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -128,9 +129,48 @@ fun WhatsNewContent(
     val releases = remember {
         listOf(
             WhatsNewRelease(
+                versionName = "2.2",
+                title = "App Firewall & Custom DNS",
+                isLatest = true,
+                features = listOf(
+                    WhatsNewFeature(
+                        icon = Icons.Rounded.Security,
+                        iconContainerColor = Color(0xFFFFCDD2),
+                        iconContentColor = Color(0xFFB71C1C),
+                        tag = "Firewall",
+                        title = "Per-App Internet Blocker",
+                        description = "Block Wi-Fi or mobile data for any app directly from Settings."
+                    ),
+                    WhatsNewFeature(
+                        icon = Icons.Rounded.Dns,
+                        iconContainerColor = Color(0xFFBBDEFB),
+                        iconContentColor = Color(0xFF0D47A1),
+                        tag = "DNS",
+                        title = "Custom Private DNS",
+                        description = "Use your own DNS IP, DoT, or DoH link and test its speed in the benchmark."
+                    ),
+                    WhatsNewFeature(
+                        icon = Icons.Rounded.Shield,
+                        iconContainerColor = Color(0xFFC8E6C9),
+                        iconContentColor = Color(0xFF1B5E20),
+                        tag = "Insights",
+                        title = "Tracker Company Names",
+                        description = "See which company a blocked domain belongs to, like Google Analytics or Meta."
+                    ),
+                    WhatsNewFeature(
+                        icon = Icons.Rounded.Tune,
+                        iconContainerColor = Color(0xFFFFD180),
+                        iconContentColor = Color(0xFFE65100),
+                        tag = "Display",
+                        title = "Font Size Control",
+                        description = "Adjust text size across the app with presets or the slider in Settings."
+                    )
+                )
+            ),
+            WhatsNewRelease(
                 versionName = "2.1",
                 title = "About Page & Expressive Themes",
-                isLatest = true,
+                isLatest = false,
                 features = listOf(
                     WhatsNewFeature(
                         icon = Icons.Rounded.Info,

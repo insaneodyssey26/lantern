@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.2]
+
+### Added
+- **Per-App Firewall**: Block Wi-Fi or mobile data for individual apps right from Settings (`AppFirewallScreen`), enforced via `NetworkMonitor` and `PacketProcessor`.
+- **Tracker Company Labels**: Query logs and session details now tag known tracker domains with the actual company (like Google Analytics, Meta, AppsFlyer, ByteDance, etc.).
+- **Custom Private DNS**: Added a full-width DNS dropdown in Settings with a Custom DNS option for any IP, DoT hostname, or DoH URL—plus custom DNS support in the speed benchmark.
+- **Native Font Size Setter**: Pick from 4 font scale presets (85% to 130%) or use the slider in Settings.
+- **Ko-fi Link**: Added an optional "Support on Ko-fi" row in the About page.
+
+### Improved
+- Switched all screens to native `NavHost` predictive back transitions and removed the old `PredictiveBackContainer` wrapper.
+- Sped up the splash screen exit (`400ms`) using Android's native splash transition so the logo doesn't linger on the home screen.
+- Fixed keyboard flashes when closing bottom sheets and dropdowns, and fixed dropdowns reopening when tapped a second time.
+- Cleaned up the Session Detail summary card and replaced `blk`/`aud` abbreviations with `blocked` and `audited`.
+
 ## [2.1]
 
 ### Added
