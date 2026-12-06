@@ -459,6 +459,7 @@ private fun AppsTabContent(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(AppFilter.All) }
     var filterDropdownExpanded by remember { mutableStateOf(false) }
+    val lastFilterDismissTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
 
     val filterArrowRotation by animateFloatAsState(
         targetValue = if (filterDropdownExpanded) 180f else 0f,
@@ -584,7 +585,9 @@ private fun AppsTabContent(
                                 checked = filterDropdownExpanded,
                                 onCheckedChange = {
                                     haptics.tap()
-                                    filterDropdownExpanded = it
+                                    if (System.currentTimeMillis() - lastFilterDismissTime.longValue > 200L) {
+                                        filterDropdownExpanded = it
+                                    }
                                 }
                             ) {
                                 Icon(
@@ -600,7 +603,10 @@ private fun AppsTabContent(
 
                     DropdownMenu(
                         expanded = filterDropdownExpanded,
-                        onDismissRequest = { filterDropdownExpanded = false },
+                        onDismissRequest = {
+                            lastFilterDismissTime.longValue = System.currentTimeMillis()
+                            filterDropdownExpanded = false
+                        },
                         properties = PopupProperties(focusable = false),
                         shape = MaterialTheme.shapes.large,
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -716,7 +722,7 @@ private fun AppsTabContent(
                                         app.blockedQueries == 0 && app.auditedQueries > 0 ->
                                             "${app.totalQueries} calls · ${app.auditedQueries} audited (${app.trackerPercentage}%)"
                                         app.blockedQueries > 0 && app.auditedQueries > 0 ->
-                                            "${app.totalQueries} calls · ${app.blockedQueries} blk, ${app.auditedQueries} aud"
+                                            "${app.totalQueries} calls · ${app.blockedQueries} blocked, ${app.auditedQueries} audited"
                                         else ->
                                             "${app.totalQueries} calls · 0 trackers"
                                     }
@@ -1014,10 +1020,15 @@ private fun AppQueriesBottomSheet(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
+                                    val company = remember(query.domain) {
+                                        com.masum.lantern.domain.model.TrackerCompanyResolver.resolve(query.domain)
+                                    }
                                     Text(
-                                        text = query.timestamp.formatDate(),
+                                        text = if (company != null) "$company · ${query.timestamp.formatDate()}" else query.timestamp.formatDate(),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (company != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
@@ -1179,7 +1190,7 @@ private fun PixelTelemetryRadialGauge(
                     blockedQueries == 0 && auditedQueries > 0 ->
                         "${auditedQueries.formatCount()} audited · ${cleanQueries.formatCount()} clean"
                     blockedQueries > 0 && auditedQueries > 0 ->
-                        "${blockedQueries.formatCount()} blk · ${auditedQueries.formatCount()} aud · ${cleanQueries.formatCount()} clean"
+                        "${blockedQueries.formatCount()} blocked · ${auditedQueries.formatCount()} audited · ${cleanQueries.formatCount()} clean"
                     else ->
                         "0 threats · ${cleanQueries.formatCount()} clean"
                 }

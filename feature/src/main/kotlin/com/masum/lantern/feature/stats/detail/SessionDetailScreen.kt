@@ -69,7 +69,6 @@ import com.masum.lantern.core.ui.components.ExpressiveVerdict
 import com.masum.lantern.core.ui.components.ExpressiveVerdictBadge
 import com.masum.lantern.core.ui.components.VerdictUiState
 import com.masum.lantern.core.ui.haptics.rememberLanternHaptics
-import com.masum.lantern.core.ui.navigation.PredictiveBackContainer
 import com.masum.lantern.core.ui.theme.VerdictSafe
 import com.masum.lantern.core.ui.theme.VerdictTracker
 import com.masum.lantern.feature.livefeed.DnsQueryUiModel
@@ -90,7 +89,6 @@ fun SessionDetailScreen(
     var selectedQueryDetail by remember { mutableStateOf<DnsQueryUiModel?>(null) }
     var selectedAppForInspection by remember { mutableStateOf<SessionAppStatUiModel?>(null) }
 
-    PredictiveBackContainer(onBack = onBackClick) {
         Scaffold(
             topBar = {
             TopAppBar(
@@ -277,7 +275,6 @@ fun SessionDetailScreen(
             }
         }
     }
-    }
 
     selectedQueryDetail?.let { queryUi ->
         ModalBottomSheet(
@@ -311,76 +308,100 @@ private fun SessionHeroCard(
     uiState: SessionDetailUiState,
     modifier: Modifier = Modifier
 ) {
-    ElevatedCard(
+    Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = if (uiState.isActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            else MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = if (uiState.isActive) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerHighest
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(if (uiState.isActive) VerdictSafe else MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
                     Text(
-                        text = if (uiState.isActive) "Active Protection" else "Completed Session",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        text = if (uiState.isActive) "Active Session" else "Completed",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (uiState.isActive) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
 
                 Text(
                     text = uiState.duration,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (uiState.isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                SessionMetricPill(
-                    title = "Total Calls",
-                    value = uiState.totalQueries.toString(),
-                    modifier = Modifier.weight(1f)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = uiState.totalQueries.toString(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Total Calls",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(36.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
                 )
+
                 val (metricTitle, metricValue) = when {
                     uiState.blockedQueries > 0 && uiState.auditedQueries == 0 ->
                         "Blocked" to "${uiState.blockedQueries} (${uiState.trackerPercentage}%)"
                     uiState.blockedQueries == 0 && uiState.auditedQueries > 0 ->
                         "Audited" to "${uiState.auditedQueries} (${uiState.trackerPercentage}%)"
                     uiState.blockedQueries > 0 && uiState.auditedQueries > 0 ->
-                        "Filtered" to "${uiState.blockedQueries} blk · ${uiState.auditedQueries} aud"
+                        "Filtered" to "${uiState.blockedQueries} blocked · ${uiState.auditedQueries} audited"
                     else ->
                         "Threats" to "0 (0%)"
                 }
-                SessionMetricPill(
-                    title = metricTitle,
-                    value = metricValue,
-                    valueColor = if (uiState.trackerQueries > 0) VerdictTracker else VerdictSafe,
-                    modifier = Modifier.weight(1.2f)
-                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .padding(start = 16.dp)
+                ) {
+                    Text(
+                        text = metricValue,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (uiState.trackerQueries > 0) VerdictTracker else VerdictSafe,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = metricTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -552,7 +573,7 @@ private fun SessionAppsList(
                                 app.blockedQueries == 0 && app.auditedQueries > 0 ->
                                     "${app.totalQueries} calls · ${app.auditedQueries} audited (${app.trackerPercentage}%)"
                                 app.blockedQueries > 0 && app.auditedQueries > 0 ->
-                                    "${app.totalQueries} calls · ${app.blockedQueries} blk, ${app.auditedQueries} aud"
+                                    "${app.totalQueries} calls · ${app.blockedQueries} blocked, ${app.auditedQueries} audited"
                                 else ->
                                     "${app.totalQueries} calls · 0 trackers"
                             }
@@ -743,10 +764,15 @@ private fun SessionAppQueriesBottomSheet(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
+                                    val company = remember(query.domain) {
+                                        com.masum.lantern.domain.model.TrackerCompanyResolver.resolve(query.domain)
+                                    }
                                     Text(
-                                        text = query.timestamp.formatDate(),
+                                        text = if (company != null) "$company · ${query.timestamp.formatDate()}" else query.timestamp.formatDate(),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (company != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))

@@ -740,6 +740,7 @@ private fun QuickSecuritySnapshot(
 ) {
     val haptics = rememberLanternHaptics()
     var dnsExpanded by remember { mutableStateOf(false) }
+    val lastDnsDismissTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var modeExpanded by remember { mutableStateOf(false) }
     var showBlockingInfoDialog by remember { mutableStateOf(false) }
 
@@ -842,7 +843,9 @@ private fun QuickSecuritySnapshot(
                                 checked = dnsExpanded,
                                 onCheckedChange = {
                                     haptics.tap()
-                                    dnsExpanded = it
+                                    if (System.currentTimeMillis() - lastDnsDismissTime.longValue > 200L) {
+                                        dnsExpanded = it
+                                    }
                                 }
                             ) {
                                 Icon(
@@ -858,7 +861,10 @@ private fun QuickSecuritySnapshot(
 
                     DropdownMenu(
                         expanded = dnsExpanded,
-                        onDismissRequest = { dnsExpanded = false },
+                        onDismissRequest = {
+                            lastDnsDismissTime.longValue = System.currentTimeMillis()
+                            dnsExpanded = false
+                        },
                         properties = PopupProperties(focusable = false),
                         shape = MaterialTheme.shapes.large,
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh

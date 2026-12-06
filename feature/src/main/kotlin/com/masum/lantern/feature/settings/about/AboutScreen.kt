@@ -29,6 +29,8 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.NewReleases
@@ -69,7 +71,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.masum.lantern.core.ui.R as UiR
 import com.masum.lantern.core.ui.haptics.rememberLanternHaptics
-import com.masum.lantern.core.ui.navigation.PredictiveBackContainer
 import com.masum.lantern.feature.settings.SettingsViewModel
 import com.masum.lantern.feature.settings.crash.CrashLogBottomSheet
 import com.masum.lantern.feature.settings.legal.LegalDocumentBottomSheet
@@ -163,7 +164,6 @@ fun AboutScreen(
         }
     }
 
-    PredictiveBackContainer(onBack = onBackClick) {
         Scaffold(
             modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
@@ -480,12 +480,31 @@ fun AboutScreen(
                                     runCatching { context.startActivity(ghIntent) }
                                 }
                             )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
+                            AboutRowItem(
+                                icon = Icons.Rounded.Favorite,
+                                title = "Support on Ko-fi",
+                                subtitle = "ko-fi.com/insane_odyssey",
+                                trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                onClick = {
+                                    haptics.tap()
+                                    val kofiIntent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://ko-fi.com/insane_odyssey")
+                                    ).apply {
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                    runCatching { context.startActivity(kofiIntent) }
+                                }
+                            )
                         }
                     }
                 }
             }
         }
-    }
 
     if (showWhatsNewSheet) {
         WhatsNewBottomSheet(
