@@ -12,6 +12,7 @@ import com.masum.lantern.domain.repository.BlocklistRepository
 import com.masum.lantern.domain.repository.SettingsRepository
 import com.masum.lantern.vpn.attribution.ConnectionOwnerResolver
 import com.masum.lantern.vpn.engine.DnsForwarder
+import com.masum.lantern.vpn.engine.NetworkMonitor
 import com.masum.lantern.vpn.engine.PacketProcessor
 import com.masum.lantern.vpn.engine.PacketReadLoop
 import com.masum.lantern.vpn.session.MonitoringSessionBus
@@ -126,6 +127,10 @@ class LanternVpnService : VpnService() {
 
         pfd = descriptor
 
+        val monitor = NetworkMonitor(this).also {
+            it.start()
+            networkMonitor = it
+        }
         val forwarderInstance = DnsForwarder(this, descriptor, scope, settingsRepository)
         forwarder = forwarderInstance
         val resolver = ConnectionOwnerResolver(this)
@@ -137,7 +142,8 @@ class LanternVpnService : VpnService() {
             settingsRepository = settingsRepository,
             scope = scope,
             sessionId = sessionId,
-            isPausedProvider = { isPaused }
+            isPausedProvider = { isPaused },
+            activeNetworkTypeProvider = { monitor.currentType }
         )
         processor = processorInstance
 
@@ -196,7 +202,11 @@ class LanternVpnService : VpnService() {
         }
     }
 
+    private var networkMonitor: NetworkMonitor? = null
+
     private fun stopTunnel() {
+        networkMonitor?.stop()
+        networkMonitor = null
         readLoop?.stop()
         readLoop = null
         forwarder?.close()

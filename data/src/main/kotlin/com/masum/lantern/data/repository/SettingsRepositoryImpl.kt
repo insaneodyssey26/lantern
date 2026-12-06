@@ -209,6 +209,54 @@ class SettingsRepositoryImpl @Inject constructor(
         prefs.edit().putStringSet(KEY_BYPASSED_APPS, current).apply()
     }
 
+    override fun getBlockedWifiApps(): Flow<Set<String>> = callbackFlow {
+        trySend(getBlockedWifiAppsSync())
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_BLOCKED_WIFI_APPS) {
+                trySend(getBlockedWifiAppsSync())
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    override fun getBlockedWifiAppsSync(): Set<String> =
+        prefs.getStringSet(KEY_BLOCKED_WIFI_APPS, emptySet())?.toSet() ?: emptySet()
+
+    override suspend fun setAppWifiBlocked(packageName: String, blocked: Boolean) {
+        val current = prefs.getStringSet(KEY_BLOCKED_WIFI_APPS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (blocked) {
+            current.add(packageName)
+        } else {
+            current.remove(packageName)
+        }
+        prefs.edit().putStringSet(KEY_BLOCKED_WIFI_APPS, current).apply()
+    }
+
+    override fun getBlockedMobileApps(): Flow<Set<String>> = callbackFlow {
+        trySend(getBlockedMobileAppsSync())
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_BLOCKED_MOBILE_APPS) {
+                trySend(getBlockedMobileAppsSync())
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    override fun getBlockedMobileAppsSync(): Set<String> =
+        prefs.getStringSet(KEY_BLOCKED_MOBILE_APPS, emptySet())?.toSet() ?: emptySet()
+
+    override suspend fun setAppMobileBlocked(packageName: String, blocked: Boolean) {
+        val current = prefs.getStringSet(KEY_BLOCKED_MOBILE_APPS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (blocked) {
+            current.add(packageName)
+        } else {
+            current.remove(packageName)
+        }
+        prefs.edit().putStringSet(KEY_BLOCKED_MOBILE_APPS, current).apply()
+    }
+
     override fun getUserAllowedDomains(): Flow<Set<String>> = callbackFlow {
         trySend(getUserAllowedDomainsSync())
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -335,6 +383,8 @@ class SettingsRepositoryImpl @Inject constructor(
         private const val KEY_FONT_SCALE       = "font_scale"
         private const val KEY_PURE_BLACK       = "pure_black"
         private const val KEY_BYPASSED_APPS    = "bypassed_apps"
+        private const val KEY_BLOCKED_WIFI_APPS = "blocked_wifi_apps"
+        private const val KEY_BLOCKED_MOBILE_APPS = "blocked_mobile_apps"
         private const val KEY_USER_ALLOWED_DOMAINS = "user_allowed_domains"
         private const val KEY_USER_BLOCKED_DOMAINS = "user_blocked_domains"
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"

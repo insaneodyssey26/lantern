@@ -43,6 +43,14 @@ interface SettingsRepository {
     fun getBypassedApps(): Flow<Set<String>>
     suspend fun setAppBypassed(packageName: String, bypassed: Boolean)
 
+    fun getBlockedWifiApps(): Flow<Set<String>>
+    fun getBlockedWifiAppsSync(): Set<String>
+    suspend fun setAppWifiBlocked(packageName: String, blocked: Boolean)
+
+    fun getBlockedMobileApps(): Flow<Set<String>>
+    fun getBlockedMobileAppsSync(): Set<String>
+    suspend fun setAppMobileBlocked(packageName: String, blocked: Boolean)
+
     fun getUserAllowedDomains(): Flow<Set<String>>
     fun getUserAllowedDomainsSync(): Set<String>
     suspend fun setUserDomainAllowed(domain: String, allowed: Boolean)

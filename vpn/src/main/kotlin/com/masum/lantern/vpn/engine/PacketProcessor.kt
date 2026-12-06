@@ -20,10 +20,13 @@ class PacketProcessor(
     private val scope: CoroutineScope,
     private val sessionId: Long,
     @Volatile var isPausedProvider: () -> Boolean = { false },
+    @Volatile var activeNetworkTypeProvider: () -> NetworkType = { NetworkType.OTHER },
 ) {
     @Volatile private var isBlockingEnabled: Boolean = true
     @Volatile private var userAllowedDomains: Set<String> = emptySet()
     @Volatile private var userBlockedDomains: Set<String> = emptySet()
+    @Volatile private var blockedWifiApps: Set<String> = emptySet()
+    @Volatile private var blockedMobileApps: Set<String> = emptySet()
 
     init {
         scope.launch {
@@ -39,6 +42,16 @@ class PacketProcessor(
         scope.launch {
             settingsRepository.getUserBlockedDomains().collect { blocked ->
                 userBlockedDomains = blocked
+            }
+        }
+        scope.launch {
+            settingsRepository.getBlockedWifiApps().collect { apps ->
+                blockedWifiApps = apps
+            }
+        }
+        scope.launch {
+            settingsRepository.getBlockedMobileApps().collect { apps ->
+                blockedMobileApps = apps
             }
         }
     }
@@ -69,16 +82,26 @@ class PacketProcessor(
         val isExplicitlyAllowed = isDomainOverriddenAllowed(domain)
         val isExplicitlyBlocked = !isExplicitlyAllowed && isDomainOverriddenBlocked(domain)
 
+        val uid = resolver.getUid(parsed)
+        val appInfo = resolver.resolveAppInfo(uid)
+
+        val isAppFirewalled = appInfo?.packageName?.let { pkg ->
+            when (activeNetworkTypeProvider()) {
+                NetworkType.WIFI -> blockedWifiApps.contains(pkg)
+                NetworkType.CELLULAR -> blockedMobileApps.contains(pkg)
+                NetworkType.OTHER -> blockedWifiApps.contains(pkg) && blockedMobileApps.contains(pkg)
+            }
+        } ?: false
+
         val verdict = when {
+            isAppFirewalled -> Verdict.Tracker(category = "App Firewall")
             isExplicitlyAllowed -> Verdict.Clean
             isExplicitlyBlocked -> Verdict.Tracker(category = "Custom Rule")
             else -> blocklistRepository.classify(domain)
         }
-        val uid = resolver.getUid(parsed)
-        val appInfo = resolver.resolveAppInfo(uid)
 
         val isPaused = isPausedProvider()
-        val isBlockedNow = !isPaused && (isExplicitlyBlocked || (verdict is Verdict.Tracker && isBlockingEnabled)) && !isExplicitlyAllowed
+        val isBlockedNow = !isPaused && (isAppFirewalled || ((isExplicitlyBlocked || (verdict is Verdict.Tracker && isBlockingEnabled)) && !isExplicitlyAllowed))
 
         val query = DnsQuery(
             sessionId = sessionId,
