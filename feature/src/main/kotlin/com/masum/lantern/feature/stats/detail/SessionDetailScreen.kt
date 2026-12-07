@@ -282,6 +282,12 @@ fun SessionDetailScreen(
             sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
+        val dialogView = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.SideEffect {
+            (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+            )
+        }
             QueryDetailSheet(
                 query = queryUi,
                 onDismiss = { selectedQueryDetail = null }
@@ -615,6 +621,12 @@ private fun SessionAppQueriesBottomSheet(
         sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
+        val dialogView = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.SideEffect {
+            (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()

@@ -108,6 +108,12 @@ fun WhatsNewBottomSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
     ) {
+        val dialogView = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.SideEffect {
+            (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+            )
+        }
         WhatsNewContent(
             onDismiss = {
                 scope.launch {
