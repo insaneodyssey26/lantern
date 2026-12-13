@@ -113,6 +113,7 @@ fun LanternNavHost(
             .background(MaterialTheme.colorScheme.background)
     ) {
         var trafficInitialFilter by remember { mutableStateOf(FeedFilter.All) }
+        var insightsInitialPackage by remember { mutableStateOf<String?>(null) }
 
         val resolvePopEnter: AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.() -> EnterTransition = {
             val targetOrder = destinationOrder(targetState.destination.route)
@@ -189,6 +190,16 @@ fun LanternNavHost(
                             restoreState = true
                         }
                     },
+                    onNavigateToAppInsights = { pkg ->
+                        insightsInitialPackage = pkg
+                        navController.navigate(LanternDestination.Insights.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                     onNavigateToDomainRules = {
                         navController.navigate("domain_rules")
                     }
@@ -223,7 +234,9 @@ fun LanternNavHost(
                     onSettingsClick = { navController.navigate("settings") },
                     onSessionClick = { sessionId ->
                         navController.navigate("session_detail/$sessionId")
-                    }
+                    },
+                    initialAppPackage = insightsInitialPackage,
+                    onConsumeInitialAppPackage = { insightsInitialPackage = null }
                 )
             }
             composable(

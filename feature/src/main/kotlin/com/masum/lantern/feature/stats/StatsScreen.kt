@@ -50,6 +50,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -79,6 +80,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,6 +131,8 @@ import kotlinx.coroutines.launch
 fun StatsScreen(
     onSettingsClick: () -> Unit,
     onSessionClick: (Long) -> Unit = {},
+    initialAppPackage: String? = null,
+    onConsumeInitialAppPackage: () -> Unit = {},
     viewModel: StatsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -136,6 +140,17 @@ fun StatsScreen(
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
     var selectedAppForInspection by remember { mutableStateOf<AppStatUiModel?>(null) }
     val haptics = rememberLanternHaptics()
+
+    LaunchedEffect(initialAppPackage, uiState.apps) {
+        if (initialAppPackage != null) {
+            pagerState.scrollToPage(1)
+            val target = uiState.apps.find { it.packageName == initialAppPackage }
+            if (target != null) {
+                selectedAppForInspection = target
+                onConsumeInitialAppPackage()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -983,13 +998,38 @@ private fun AppQueriesBottomSheet(
                     subtitle = "No queries recorded yet for this app."
                 )
             } else {
+                var queryFilter by remember { mutableStateOf("All") }
+                val filteredQueries = remember(queries, queryFilter) {
+                    when (queryFilter) {
+                        "Trackers" -> queries.filter { it.verdict is Verdict.Tracker }
+                        "Clean" -> queries.filter { it.verdict is Verdict.Clean }
+                        else -> queries
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("All", "Trackers", "Clean").forEach { label ->
+                        FilterChip(
+                            selected = queryFilter == label,
+                            onClick = {
+                                haptics.tap()
+                                queryFilter = label
+                            },
+                            label = { Text(label) }
+                        )
+                    }
+                }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(380.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(items = queries, key = { it.id }) { query ->
+                    items(items = filteredQueries, key = { it.id }) { query ->
                         ElevatedCard(
                             modifier = Modifier
                                 .fillMaxWidth()
