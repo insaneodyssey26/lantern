@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.graphics.drawable.toBitmap
@@ -60,6 +61,7 @@ import androidx.compose.material.icons.rounded.PauseCircleFilled
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
@@ -203,6 +205,43 @@ fun ControlScreen(
                     )
                 },
                 actions = {
+                    val shareContext = LocalContext.current
+                    val shareColors = MaterialTheme.colorScheme
+                    FilledTonalIconButton(
+                        onClick = {
+                            haptics.tap()
+                            val pct = if (uiState.totalQueries > 0) ((uiState.trackerQueries * 100f) / uiState.totalQueries).toInt() else 0
+                            com.masum.lantern.feature.stats.StatsShareHelper.shareStatsImage(
+                                context = shareContext,
+                                totalQueries = uiState.totalQueries,
+                                blockedQueries = uiState.blockedQueries,
+                                trackerPercentage = pct,
+                                topApps = uiState.topTrackedApps.map { it.second to it.third },
+                                bgColor = shareColors.background.toArgb(),
+                                cardColor = shareColors.surfaceContainer.toArgb(),
+                                rowColor = shareColors.surfaceContainerHigh.toArgb(),
+                                primaryColor = shareColors.primary.toArgb(),
+                                primaryContainerColor = shareColors.primaryContainer.toArgb(),
+                                onPrimaryContainerColor = shareColors.onPrimaryContainer.toArgb(),
+                                onSurfaceColor = shareColors.onSurface.toArgb(),
+                                onSurfaceVariantColor = shareColors.onSurfaceVariant.toArgb(),
+                                errorColor = shareColors.error.toArgb()
+                            )
+                        },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(38.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Share Summary",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                     FilledTonalIconButton(
                         onClick = {
                             haptics.tap()

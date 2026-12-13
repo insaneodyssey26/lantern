@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -92,6 +93,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -162,6 +164,39 @@ fun StatsScreen(
                     )
                 },
                 actions = {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val shareColors = MaterialTheme.colorScheme
+                    IconButton(
+                        onClick = {
+                            haptics.tap()
+                            val topApps = uiState.apps
+                                .filter { it.trackerQueries > 0 }
+                                .sortedByDescending { it.trackerQueries }
+                                .take(3)
+                                .map { it.appName to it.trackerQueries }
+                            StatsShareHelper.shareStatsImage(
+                                context = context,
+                                totalQueries = uiState.totalQueries,
+                                blockedQueries = uiState.blockedQueries,
+                                trackerPercentage = uiState.trackerPercentage,
+                                topApps = topApps,
+                                bgColor = shareColors.background.toArgb(),
+                                cardColor = shareColors.surfaceContainer.toArgb(),
+                                rowColor = shareColors.surfaceContainerHigh.toArgb(),
+                                primaryColor = shareColors.primary.toArgb(),
+                                primaryContainerColor = shareColors.primaryContainer.toArgb(),
+                                onPrimaryContainerColor = shareColors.onPrimaryContainer.toArgb(),
+                                onSurfaceColor = shareColors.onSurface.toArgb(),
+                                onSurfaceVariantColor = shareColors.onSurfaceVariant.toArgb(),
+                                errorColor = shareColors.error.toArgb()
+                            )
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Share Summary"
+                        )
+                    }
                     if (pagerState.currentPage == 2 && uiState.sessions.isNotEmpty()) {
                         IconButton(onClick = {
                             haptics.heavy()
