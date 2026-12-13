@@ -1030,10 +1030,10 @@ private fun AppQueriesBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(items = filteredQueries, key = { it.id }) { query ->
-                        ElevatedCard(
+                        Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.medium)
+                                .clip(RoundedCornerShape(18.dp))
                                 .clickable {
                                     selectedQueryDetail = DnsQueryUiModel(
                                         id = query.id,
@@ -1045,10 +1045,8 @@ private fun AppQueriesBottomSheet(
                                         isBlocked = query.isBlocked
                                     )
                                 },
-                            shape = MaterialTheme.shapes.medium,
-                            colors = CardDefaults.elevatedCardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            )
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer
                         ) {
                             Row(
                                 modifier = Modifier
