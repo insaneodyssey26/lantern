@@ -8,6 +8,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -16,6 +17,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +27,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,6 +53,8 @@ import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.PauseCircleFilled
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -118,6 +133,7 @@ fun ControlScreen(
     onSettingsClick: () -> Unit,
     onNavigateToTraffic: (String) -> Unit = {},
     onNavigateToInsights: () -> Unit = {},
+    onNavigateToAppInsights: (String) -> Unit = {},
     onNavigateToDomainRules: () -> Unit = {},
     viewModel: ControlViewModel = hiltViewModel()
 ) {
@@ -128,6 +144,7 @@ fun ControlScreen(
     val scope = rememberCoroutineScope()
     val whatsNewSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     var showBenchmarkSheet by remember { mutableStateOf(false) }
+    var showArrangeSheet by remember { mutableStateOf(false) }
     val benchmarkSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     var showPauseSheet by remember { mutableStateOf(false) }
     val pauseSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
@@ -148,14 +165,14 @@ fun ControlScreen(
 
     val tourSteps = listOf(
         SpotlightStep(
-            title = "Power Shield",
-            description = "Tap the shield anytime to turn on your on-device firewall and start blocking trackers.",
+            title = "Tap to Protect",
+            description = "Tap the shield anytime to turn on protection and block ads & trackers on your phone.",
             targetRect = shieldRect,
             isBottomTarget = false
         ),
         SpotlightStep(
-            title = "Security Snapshot",
-            description = "Monitor your active DNS upstream, protocol, and threat blocklist count at a glance.",
+            title = "Protection Summary",
+            description = "See how many trackers were blocked today and customize protection anytime in Settings.",
             targetRect = snapshotRect,
             isBottomTarget = false
         )
@@ -189,6 +206,25 @@ fun ControlScreen(
                     FilledTonalIconButton(
                         onClick = {
                             haptics.tap()
+                            showArrangeSheet = true
+                        },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(38.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = "Arrange Home",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    FilledTonalIconButton(
+                        onClick = {
+                            haptics.tap()
                             onSettingsClick()
                         },
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -218,12 +254,12 @@ fun ControlScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
             contentPadding = PaddingValues(
-                start = 20.dp,
-                end = 20.dp,
-                top = 12.dp,
+                start = 16.dp,
+                end = 16.dp,
+                top = 4.dp,
                 bottom = 96.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Box(modifier = Modifier.onGloballyPositioned { coordinates ->
@@ -243,7 +279,6 @@ fun ControlScreen(
                         remainingPauseSeconds = remainingSecs,
                         onPauseClick = {
                             showPauseSheet = true
-                            scope.launch { pauseSheetState.show() }
                         },
                         onResumeClick = { viewModel.resumeProtection() },
                         onPresetSelected = { preset ->
@@ -256,6 +291,504 @@ fun ControlScreen(
                 }
             }
 
+            uiState.homeCardOrder.forEach { cardId ->
+                when (cardId) {
+                    "activity" -> {
+            item {
+                Text(
+                    text = "Today's Activity",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                )
+            }
+            item {
+                val cleanQueries = (uiState.totalQueries - uiState.trackerQueries).coerceAtLeast(0)
+                val animatedTotal by animateIntAsState(
+                    targetValue = uiState.totalQueries,
+                    animationSpec = tween(450),
+                    label = "animatedTotal"
+                )
+                val animatedTrackers by animateIntAsState(
+                    targetValue = uiState.trackerQueries,
+                    animationSpec = tween(450),
+                    label = "animatedTrackers"
+                )
+                val animatedClean by animateIntAsState(
+                    targetValue = cleanQueries,
+                    animationSpec = tween(450),
+                    label = "animatedClean"
+                )
+                val trackerPercent = if (uiState.totalQueries > 0) ((uiState.trackerQueries * 100f) / uiState.totalQueries).toInt() else 0
+                val total = uiState.totalQueries.coerceAtLeast(1)
+                val trackerRatio by animateFloatAsState(
+                    targetValue = if (uiState.totalQueries > 0) (uiState.trackerQueries.toFloat() / total).coerceIn(0f, 1f) else 0f,
+                    animationSpec = spring(stiffness = Spring.StiffnessLow),
+                    label = "trackerRatio"
+                )
+                val accentColor = when {
+                    trackerPercent <= 15 -> androidx.compose.ui.graphics.Color(0xFF16A34A)
+                    trackerPercent <= 40 -> androidx.compose.ui.graphics.Color(0xFFEAB308)
+                    trackerPercent <= 70 -> androidx.compose.ui.graphics.Color(0xFFF97316)
+                    else -> MaterialTheme.colorScheme.error
+                }
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = animatedTotal.toString(),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = accentColor.copy(alpha = 0.14f)
+                                ) {
+                                    Text(
+                                        text = if (uiState.isBlockingEnabled) "$trackerPercent% blocked" else "$trackerPercent% trackers",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = accentColor,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        var selectedBarIndex by remember { mutableStateOf<Int?>(null) }
+                        val barItems = listOf(
+                            Triple(
+                                "Clean",
+                                if (uiState.totalQueries > 0) (cleanQueries.toFloat() / total).coerceIn(0.2f, 1f) else 0.2f,
+                                "$animatedClean safe requests allowed today"
+                            ),
+                            Triple(
+                                if (uiState.isBlockingEnabled) "Blocked" else "Trackers",
+                                if (uiState.totalQueries > 0) (uiState.trackerQueries.toFloat() / total).coerceIn(0.2f, 1f) else 0.2f,
+                                "$animatedTrackers trackers ${if (uiState.isBlockingEnabled) "blocked" else "logged"} ($trackerPercent% of traffic)"
+                            ),
+                            Triple(
+                                "Rules",
+                                if (uiState.blocklistCount > 0) 0.72f else 0.2f,
+                                "${uiState.blocklistCount} active filter rules loaded"
+                            ),
+                            Triple(
+                                "Total",
+                                if (uiState.totalQueries > 0) 1f else 0.2f,
+                                "$animatedTotal total DNS requests today"
+                            )
+                        )
+                        val barColors = listOf(
+                            MaterialTheme.colorScheme.primary,
+                            accentColor,
+                            MaterialTheme.colorScheme.tertiary,
+                            MaterialTheme.colorScheme.secondary
+                        )
+
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(84.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                barItems.forEachIndexed { idx, (label, fraction, _) ->
+                                    val isSelected = selectedBarIndex == idx
+                                    val barColor = barColors[idx]
+                                    val animatedFraction by animateFloatAsState(
+                                        targetValue = fraction,
+                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                        label = "barFraction_$idx"
+                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable(
+                                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                                indication = null
+                                            ) {
+                                                haptics.tap()
+                                                selectedBarIndex = if (isSelected) null else idx
+                                            },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Bottom
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f),
+                                            contentAlignment = Alignment.BottomCenter
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .fillMaxHeight(animatedFraction)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(
+                                                        if (isSelected) barColor
+                                                        else barColor.copy(alpha = 0.28f)
+                                                    )
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+
+                            var lastDetailText by remember { mutableStateOf("") }
+                            selectedBarIndex?.let { idx ->
+                                barItems.getOrNull(idx)?.third?.let { lastDetailText = it }
+                            }
+                            AnimatedVisibility(visible = selectedBarIndex != null) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 12.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    Text(
+                                        text = lastDetailText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        haptics.tap()
+                                        onNavigateToTraffic("Trackers")
+                                    }
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = if (uiState.isBlockingEnabled) "Blocked" else "Trackers",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = animatedTrackers.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        haptics.tap()
+                                        onNavigateToTraffic("Clean")
+                                    }
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "Clean",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = animatedClean.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        haptics.tap()
+                                        onNavigateToDomainRules()
+                                    }
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "Filter Rules",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = uiState.blocklistCount.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+                    }
+                    "health" -> {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shield,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = when (uiState.dnsProtocol) {
+                                    "DOH" -> "Encrypted (HTTPS)"
+                                    "DOT" -> "Encrypted (TLS)"
+                                    else -> "Standard DNS"
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = "${uiState.blocklistCount} rules active",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+                    }
+                    "top_apps" -> {
+            if (uiState.topTrackedApps.isNotEmpty()) {
+                item {
+                    var topAppsExpanded by remember { mutableStateOf(true) }
+                    val topAppsArrowRotation by animateFloatAsState(
+                        targetValue = if (topAppsExpanded) 180f else 0f,
+                        label = "topAppsArrowRotation"
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        haptics.tap()
+                                        topAppsExpanded = !topAppsExpanded
+                                    },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Top Tracked Apps",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = "Toggle Top Tracked Apps",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.graphicsLayer { rotationZ = topAppsArrowRotation }
+                                )
+                            }
+                            AnimatedVisibility(visible = topAppsExpanded) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    val pm = LocalContext.current.packageManager
+                                    uiState.topTrackedApps.take(3).forEach { (pkg, appName, count) ->
+                                        val iconBitmap = remember(pkg) {
+                                            runCatching {
+                                                pm.getApplicationIcon(pkg).toBitmap(64, 64).asImageBitmap()
+                                            }.getOrNull()
+                                        }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    haptics.tap()
+                                                    onNavigateToAppInsights(pkg)
+                                                }
+                                                .padding(vertical = 4.dp, horizontal = 4.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.weight(1f),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                if (iconBitmap != null) {
+                                                    androidx.compose.foundation.Image(
+                                                        bitmap = iconBitmap,
+                                                        contentDescription = null,
+                                                        modifier = Modifier
+                                                            .size(28.dp)
+                                                            .clip(CircleShape)
+                                                    )
+                                                }
+                                                Text(
+                                                    text = appName,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            }
+                                            Text(
+                                                text = count.toString(),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+                    }
+                    "quick_actions" -> {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    haptics.tap()
+                                    onNavigateToDomainRules()
+                                }
+                                .padding(horizontal = 20.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Custom Rules",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Allow or block specific domains",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    haptics.tap()
+                                    showBenchmarkSheet = true
+                                    scope.launch { benchmarkSheetState.show() }
+                                }
+                                .padding(horizontal = 20.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Speed Test",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Find fastest DNS",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+                    }
+                    "advanced" -> {
             item {
                 Box(modifier = Modifier.onGloballyPositioned { coordinates ->
                     snapshotRect = coordinates.boundsInRoot()
@@ -277,62 +810,10 @@ fun ControlScreen(
                     )
                 }
             }
-
-            if (isActive) {
-                item {
-                    ExpressiveLivePulseStrip(
-                        startedAt = activeSession.startedAt,
-                        totalQueries = uiState.totalQueries,
-                        isPaused = activeSession.isPaused,
-                        pauseUntil = activeSession.pauseUntilTimestamp,
-                        currentTimeMs = currentTimeMs
-                    )
-                }
-            }
-
-            if (uiState.isPrivateDnsActive) {
-                item {
-                    PrivateDnsExpressiveWarning(
-                        onClick = { viewModel.refreshPrivateDnsStatus() }
-                    )
-                }
-            }
-
-            item {
-                Text(
-                    text = "Live Telemetry Overview",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-            }
-
-            item {
-                ExpressiveSegmentedMetrics(
-                    totalQueries = uiState.totalQueries,
-                    trackerQueries = uiState.trackerQueries,
-                    blockedQueries = uiState.blockedQueries,
-                    blocklistCount = uiState.blocklistCount,
-                    isBlockingEnabled = uiState.isBlockingEnabled,
-                    onBlockedClick = {
-                        haptics.tap()
-                        onNavigateToTraffic("Trackers")
-                    },
-                    onCleanClick = {
-                        haptics.tap()
-                        onNavigateToTraffic("Clean")
-                    },
-                    onTotalAuditedClick = {
-                        haptics.tap()
-                        onNavigateToInsights()
-                    },
-                    onRulesetClick = {
-                        haptics.tap()
-                        onNavigateToDomainRules()
                     }
-                )
+                }
             }
+
 
             item {
                 Spacer(modifier = Modifier.height(20.dp))
@@ -380,6 +861,160 @@ fun ControlScreen(
                     }
                 }
             )
+        }
+    }
+
+    if (showArrangeSheet) {
+        val arrangeSheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showArrangeSheet = false },
+            sheetState = arrangeSheetState,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ) {
+            val dialogView = LocalView.current
+            SideEffect {
+                (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.addFlags(
+                    android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+                )
+            }
+            val labels = mapOf(
+                "activity" to "Today's Activity",
+                "health" to "Protection Health",
+                "top_apps" to "Top Tracked Apps",
+                "quick_actions" to "Custom Rules & Speed Test",
+                "advanced" to "Advanced"
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Arrange Home",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    TextButton(
+                        onClick = {
+                            haptics.tap()
+                            viewModel.setHomeCardOrder(listOf("activity", "health", "top_apps", "quick_actions", "advanced"))
+                        }
+                    ) {
+                        Text("Reset")
+                    }
+                }
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(
+                        items = uiState.homeCardOrder,
+                        key = { it }
+                    ) { id ->
+                        val idx = uiState.homeCardOrder.indexOf(id)
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    var dragAccumulator by remember(id) { mutableStateOf(0f) }
+                                    val currentIdx by androidx.compose.runtime.rememberUpdatedState(idx)
+                                    val currentOrder by androidx.compose.runtime.rememberUpdatedState(uiState.homeCardOrder)
+                                    Icon(
+                                        imageVector = Icons.Rounded.DragHandle,
+                                        contentDescription = "Reorder",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .pointerInput(id) {
+                                                detectVerticalDragGestures(
+                                                    onDragStart = { dragAccumulator = 0f },
+                                                    onVerticalDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        dragAccumulator += dragAmount
+                                                        val i = currentIdx
+                                                        val order = currentOrder
+                                                        if (dragAccumulator > 70f && i in 0 until order.lastIndex) {
+                                                            dragAccumulator = 0f
+                                                            haptics.tap()
+                                                            val mutable = order.toMutableList()
+                                                            val moved = mutable.removeAt(i)
+                                                            mutable.add(i + 1, moved)
+                                                            viewModel.setHomeCardOrder(mutable)
+                                                        } else if (dragAccumulator < -70f && i > 0) {
+                                                            dragAccumulator = 0f
+                                                            haptics.tap()
+                                                            val mutable = order.toMutableList()
+                                                            val moved = mutable.removeAt(i)
+                                                            mutable.add(i - 1, moved)
+                                                            viewModel.setHomeCardOrder(mutable)
+                                                        }
+                                                    }
+                                                )
+                                            }
+                                    )
+                                    Text(
+                                        text = labels[id] ?: id,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    IconButton(
+                                        onClick = {
+                                            if (idx > 0) {
+                                                haptics.tap()
+                                                val mutable = uiState.homeCardOrder.toMutableList()
+                                                val item = mutable.removeAt(idx)
+                                                mutable.add(idx - 1, item)
+                                                viewModel.setHomeCardOrder(mutable)
+                                            }
+                                        },
+                                        enabled = idx > 0
+                                    ) {
+                                        Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move Up")
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            if (idx < uiState.homeCardOrder.lastIndex) {
+                                                haptics.tap()
+                                                val mutable = uiState.homeCardOrder.toMutableList()
+                                                val item = mutable.removeAt(idx)
+                                                mutable.add(idx + 1, item)
+                                                viewModel.setHomeCardOrder(mutable)
+                                            }
+                                        },
+                                        enabled = idx < uiState.homeCardOrder.lastIndex
+                                    ) {
+                                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move Down")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -533,7 +1168,7 @@ private fun ExpressiveSegmentedMetrics(
         blockedQueries == 0 && auditedQueries > 0 -> Quintuple(
             "Trackers Detected",
             auditedQueries.toString(),
-            "Audited passively",
+            "Logged only",
             Icons.Rounded.Shield,
             false
         )
@@ -554,7 +1189,7 @@ private fun ExpressiveSegmentedMetrics(
         else -> Quintuple(
             "Trackers Detected",
             "0",
-            "Audited passively",
+            "Logged only",
             Icons.Rounded.Shield,
             false
         )
@@ -615,7 +1250,7 @@ private fun ExpressiveSegmentedMetrics(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             MetricTile(
-                title = "Total Audited",
+                title = "Logged Only",
                 count = totalQueries.toString(),
                 label = "Network inquiries",
                 icon = Icons.Rounded.Speed,
@@ -749,6 +1384,7 @@ private fun QuickSecuritySnapshot(
     val lastDnsDismissTime = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     var modeExpanded by remember { mutableStateOf(false) }
     var showBlockingInfoDialog by remember { mutableStateOf(false) }
+    var advancedExpanded by remember { mutableStateOf(false) }
 
     val dnsName = when (upstreamDns) {
         "1.1.1.1" -> "Cloudflare"
@@ -777,6 +1413,38 @@ private fun QuickSecuritySnapshot(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
     ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    haptics.tap()
+                    advancedExpanded = !advancedExpanded
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Advanced",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "$dnsName · ${if (isBlockingEnabled) "Blocking ads & trackers" else "Log only"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = "Toggle Advanced",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.graphicsLayer { rotationZ = if (advancedExpanded) 180f else 0f }
+            )
+        }
+        AnimatedVisibility(visible = advancedExpanded) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -814,7 +1482,7 @@ private fun QuickSecuritySnapshot(
                     }
                     Column {
                         Text(
-                            text = "Upstream DNS",
+                            text = "DNS Provider",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -1025,7 +1693,7 @@ private fun QuickSecuritySnapshot(
                             }
                         }
                         Text(
-                            text = if (isBlockingEnabled) "Block trackers" else "Audit queries only",
+                            text = if (isBlockingEnabled) "Block ads & trackers" else "Log only (no blocking)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -1081,6 +1749,7 @@ private fun QuickSecuritySnapshot(
                 }
             }
         }
+        }
     }
 
     if (showBlockingInfoDialog) {
@@ -1103,7 +1772,7 @@ private fun QuickSecuritySnapshot(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Lantern drops DNS lookup requests to known analytics, ad, and tracker domains before your phone establishes a connection.",
+                        text = "Lantern blocks ads and trackers on your phone before they can connect.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -1176,7 +1845,7 @@ private fun PrivateDnsExpressiveWarning(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Encrypted DoT bypasses local VPN interception. Turn off Private DNS in Android Settings to allow Lantern to audit all app queries.",
+                    text = "Android's Private DNS is turned on, which bypasses Lantern. Turn it off in Android Settings so Lantern can protect all apps.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
                 )
