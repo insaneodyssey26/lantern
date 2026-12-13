@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.masum.lantern.domain.model.MonitoringState
 import com.masum.lantern.domain.repository.BlocklistRepository
 import com.masum.lantern.domain.repository.DnsBenchmarkRepository
+import com.masum.lantern.domain.repository.DnsLogRepository
 import com.masum.lantern.domain.repository.SettingsRepository
 import com.masum.lantern.domain.usecase.GetSummaryStatsUseCase
 import com.masum.lantern.domain.usecase.ObserveMonitoringStateUseCase
@@ -35,6 +36,7 @@ class ControlViewModel @Inject constructor(
     private val observeMonitoringState: ObserveMonitoringStateUseCase,
     private val getSummaryStats: GetSummaryStatsUseCase,
     private val blocklistRepository: BlocklistRepository,
+    private val dnsLogRepository: DnsLogRepository,
     private val settingsRepository: SettingsRepository,
     private val dnsBenchmarkRepository: DnsBenchmarkRepository,
 ) : ViewModel() {
@@ -57,6 +59,26 @@ class ControlViewModel @Inject constructor(
                         blockedQueries = stats.blockedQueries,
                     )
                 }
+            }
+        }
+        viewModelScope.launch {
+            dnsLogRepository.observePerAppStats(null).collect { appStats ->
+                val topApps = appStats
+                    .filter { it.trackerQueries > 0 }
+                    .sortedByDescending { it.trackerQueries }
+                    .take(3)
+                    .map { Triple(it.appInfo.packageName, it.appInfo.appName, it.trackerQueries) }
+                _uiState.update { it.copy(topTrackedApps = topApps) }
+            }
+        }
+        viewModelScope.launch {
+            blocklistRepository.observeTotalRuleCount().collect { count ->
+                _uiState.update { it.copy(blocklistCount = count) }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.getHomeCardOrder().collect { order ->
+                _uiState.update { it.copy(homeCardOrder = order) }
             }
         }
         viewModelScope.launch {
@@ -118,6 +140,12 @@ class ControlViewModel @Inject constructor(
     fun completeFeatureGuide() {
         viewModelScope.launch {
             settingsRepository.setFeatureGuideCompleted(true)
+        }
+    }
+
+    fun setHomeCardOrder(order: List<String>) {
+        viewModelScope.launch {
+            settingsRepository.setHomeCardOrder(order)
         }
     }
 

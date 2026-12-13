@@ -40,6 +40,7 @@ class ControlViewModelTest {
     private val observeMonitoringState: ObserveMonitoringStateUseCase = mockk()
     private val getSummaryStats: GetSummaryStatsUseCase = mockk()
     private val blocklistRepository: BlocklistRepository = mockk()
+    private val dnsLogRepository: com.masum.lantern.domain.repository.DnsLogRepository = mockk()
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
     private val dnsBenchmarkRepository: com.masum.lantern.domain.repository.DnsBenchmarkRepository = mockk(relaxed = true)
 
@@ -61,6 +62,9 @@ class ControlViewModelTest {
         every { observeMonitoringState() } returns monitoringFlow
         every { getSummaryStats() } returns statsFlow
         every { blocklistRepository.domainCount() } returns 82000
+        every { blocklistRepository.observeTotalRuleCount() } returns MutableStateFlow(82000)
+        every { dnsLogRepository.observePerAppStats(any()) } returns MutableStateFlow(emptyList())
+        every { settingsRepository.getHomeCardOrder() } returns MutableStateFlow(listOf("activity", "health", "top_apps", "quick_actions", "advanced"))
         every { settingsRepository.isBlockingEnabled() } returns blockingEnabledFlow
         every { settingsRepository.getUpstreamDns() } returns upstreamDnsFlow
         every { settingsRepository.getDnsProtocol() } returns MutableStateFlow("UDP")
@@ -76,6 +80,7 @@ class ControlViewModelTest {
             observeMonitoringState = observeMonitoringState,
             getSummaryStats = getSummaryStats,
             blocklistRepository = blocklistRepository,
+            dnsLogRepository = dnsLogRepository,
             settingsRepository = settingsRepository,
             dnsBenchmarkRepository = dnsBenchmarkRepository
         )

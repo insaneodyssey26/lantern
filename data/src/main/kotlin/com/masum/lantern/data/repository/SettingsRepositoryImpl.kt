@@ -371,6 +371,24 @@ class SettingsRepositoryImpl @Inject constructor(
         prefs.edit().putInt(KEY_LAST_SEEN_VERSION_CODE, code).apply()
     }
 
+    override fun getHomeCardOrder(): Flow<List<String>> = callbackFlow {
+        val parse: () -> List<String> = {
+            val raw = prefs.getString(KEY_HOME_CARD_ORDER, null)
+            if (raw.isNullOrBlank()) DEFAULT_HOME_CARD_ORDER
+            else raw.split(",").filter { it.isNotBlank() }.ifEmpty { DEFAULT_HOME_CARD_ORDER }
+        }
+        trySend(parse())
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_HOME_CARD_ORDER) trySend(parse())
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    override suspend fun setHomeCardOrder(order: List<String>) {
+        prefs.edit().putString(KEY_HOME_CARD_ORDER, order.joinToString(",")).apply()
+    }
+
     companion object {
         private const val KEY_THEME_MODE   = "theme_mode"
         private const val KEY_COLOR_THEME  = "color_theme"
@@ -390,5 +408,7 @@ class SettingsRepositoryImpl @Inject constructor(
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_FEATURE_GUIDE_COMPLETED = "feature_guide_completed"
         private const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
+        private const val KEY_HOME_CARD_ORDER = "home_card_order"
+        val DEFAULT_HOME_CARD_ORDER = listOf("activity", "health", "top_apps", "quick_actions", "advanced")
     }
 }

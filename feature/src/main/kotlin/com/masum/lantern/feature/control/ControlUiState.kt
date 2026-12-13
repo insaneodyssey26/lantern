@@ -18,4 +18,6 @@ data class ControlUiState(
     val dnsProtocol: String = "UDP",
     val isBenchmarking: Boolean = false,
     val benchmarkResults: List<com.masum.lantern.domain.model.DnsBenchmarkItem> = emptyList(),
+    val topTrackedApps: List<Triple<String, String, Int>> = emptyList(),
+    val homeCardOrder: List<String> = listOf("activity", "health", "top_apps", "quick_actions", "advanced"),
 )

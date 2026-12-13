@@ -67,6 +67,9 @@ interface SettingsRepository {
     fun isFeatureGuideCompletedSync(): Boolean
     suspend fun setFeatureGuideCompleted(completed: Boolean)
 
+    fun getHomeCardOrder(): Flow<List<String>>
+    suspend fun setHomeCardOrder(order: List<String>)
+
     fun getLastSeenVersionCode(): Flow<Int>
     fun getLastSeenVersionCodeSync(): Int
     suspend fun setLastSeenVersionCode(code: Int)
