@@ -383,7 +383,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    SectionHeader(title = "Upstream DNS Resolver")
+                    SectionHeader(title = "DNS Provider")
                     FilledTonalButton(
                         onClick = {
                             haptics.tap()
@@ -484,6 +484,7 @@ fun SettingsScreen(
                                     )
                                     Box(
                                         modifier = Modifier
+                                            .weight(1f, fill = false)
                                             .clip(MaterialTheme.shapes.small)
                                             .background(MaterialTheme.colorScheme.primaryContainer)
                                             .padding(horizontal = 8.dp, vertical = 3.dp)
@@ -670,7 +671,7 @@ fun SettingsScreen(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Upstream Transport Security",
+                                    text = "DNS Encryption",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -692,9 +693,9 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                         ) {
                             val options = listOf(
-                                Triple("UDP", "Plain UDP", Icons.Rounded.Public),
-                                Triple("DOT", "DoT", Icons.Rounded.Security),
-                                Triple("DOH", "DoH", Icons.Rounded.Shield)
+                                Triple("UDP", "Standard", Icons.Rounded.Public),
+                                Triple("DOT", "TLS", Icons.Rounded.Security),
+                                Triple("DOH", "HTTPS", Icons.Rounded.Shield)
                             )
                             options.forEachIndexed { index, (proto, label, icon) ->
                                 val isSelected = uiState.dnsProtocol == proto
