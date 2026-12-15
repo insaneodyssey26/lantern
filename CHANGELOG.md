@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.3]
+
+### Added
+- **Redesigned Home Screen**: Compact power card, interactive vertical activity bars, collapsible Top Tracked Apps (with app icons and tap-to-open Insights), and a collapsible Advanced card.
+- **Arrange Home**: Reorder Home screen cards by dragging or using the up/down arrows, persisted via `SettingsRepository`.
+- **Share Summary Card**: Share a themed PNG summary card of blocked trackers and top tracked apps from Home or Insights.
+- **App Sheet Filters**: Filter an app's queries by All, Trackers, or Clean inside Insights.
+- **Baseline Profiles**: Added `:baselineprofile` module and generated baseline/startup profiles for faster cold starts.
+
+### Fixed & Improved
+- **Memory Usage (`OutOfMemoryError`)**: Reduced `BlocklistTrie` memory footprint by making leaf `children` lazy and scanning domains without temporary list allocations, plus enabled `largeHeap`.
+- **Keyboard Flash on Sheet Dismiss**: Added `FLAG_ALT_FOCUSABLE_IM` to non-input `ModalBottomSheet` dialogs so Gboard doesn't flash when closing sheets.
+- **Plain-English Labels & Light Mode**: Simplified technical terms across Home and Settings, and improved Light Mode card contrast.
+
 ## [2.2]
 
 ### Added

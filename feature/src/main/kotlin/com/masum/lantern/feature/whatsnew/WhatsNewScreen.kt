@@ -33,7 +33,9 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PauseCircleFilled
@@ -135,9 +137,48 @@ fun WhatsNewContent(
     val releases = remember {
         listOf(
             WhatsNewRelease(
+                versionName = "2.3",
+                title = "Home Redesign & Share Card",
+                isLatest = true,
+                features = listOf(
+                    WhatsNewFeature(
+                        icon = Icons.Rounded.Tune,
+                        iconContainerColor = Color(0xFFBBDEFB),
+                        iconContentColor = Color(0xFF0D47A1),
+                        tag = "Home",
+                        title = "Cleaner Home & Custom Order",
+                        description = "Interactive activity bars, Top Tracked Apps, and a new Arrange button to reorder Home cards."
+                    ),
+                    WhatsNewFeature(
+                        icon = Icons.Rounded.Share,
+                        iconContainerColor = Color(0xFFC8E6C9),
+                        iconContentColor = Color(0xFF1B5E20),
+                        tag = "Share",
+                        title = "Shareable Summary Card",
+                        description = "Share a clean image of your blocked trackers and top apps from Home or Insights."
+                    ),
+                    WhatsNewFeature(
+                        icon = Icons.Rounded.FilterList,
+                        iconContainerColor = Color(0xFFFFD180),
+                        iconContentColor = Color(0xFFE65100),
+                        tag = "Insights",
+                        title = "App Query Filters",
+                        description = "Filter any app's queries by All, Trackers, or Clean, and tap Top Tracked Apps to jump right in."
+                    ),
+                    WhatsNewFeature(
+                        icon = Icons.Rounded.Shield,
+                        iconContainerColor = Color(0xFFFFCDD2),
+                        iconContentColor = Color(0xFFB71C1C),
+                        tag = "Fixes",
+                        title = "Smoother & Lighter",
+                        description = "Fixed keyboard flashes on bottom sheets, lowered memory usage on big blocklists, and polished light mode."
+                    )
+                )
+            ),
+            WhatsNewRelease(
                 versionName = "2.2",
                 title = "App Firewall & Custom DNS",
-                isLatest = true,
+                isLatest = false,
                 features = listOf(
                     WhatsNewFeature(
                         icon = Icons.Rounded.Security,
