@@ -798,7 +798,6 @@ fun ControlScreen(
                                 .clickable {
                                     haptics.tap()
                                     showBenchmarkSheet = true
-                                    scope.launch { benchmarkSheetState.show() }
                                 }
                                 .padding(horizontal = 20.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -844,7 +843,6 @@ fun ControlScreen(
                         },
                         onOpenBenchmark = {
                             showBenchmarkSheet = true
-                            scope.launch { benchmarkSheetState.show() }
                         }
                     )
                 }
